@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { credentialRef } from "@deepseek-ai/dsh-credentials";
+import * as dshCredentials from "@deepseek-ai/dsh-credentials";
 import { launchEnvironmentOf } from "@deepseek-ai/dsh-launch-environment";
-import { LlmError, assertUsableApiKey, resolveRetryPolicy } from "@deepseek-ai/dsh-llm";
+import * as dshLlm from "@deepseek-ai/dsh-llm";
 import { Config, PiAiAdapter } from "@deepseek-ai/dsh-llm-pi-ai";
 import * as dshSettings from "@deepseek-ai/dsh-settings";
 import { createProvider, normalizeContext } from "@earendil-works/pi-ai";
@@ -34,6 +34,17 @@ import {
 import { installWorkBuddyWeb } from "./workbuddy-web.js";
 import { installWorkBuddyUsage } from "./workbuddy-usage-web.js";
 import { probeEndpoint } from "./workbuddy-discovery.js";
+
+const { credentialRef } = dshCredentials;
+const { LlmError, resolveRetryPolicy } = dshLlm;
+
+function assertUsableApiKey(raw, pkg, ref) {
+  if (dshLlm.assertUsableApiKey) return dshLlm.assertUsableApiKey(raw, pkg, ref);
+  const checked = dshCredentials.normalizeApiKey(raw);
+  if (checked.ok) return checked.value;
+  const problem = checked.reason === "empty" ? "为空" : "包含 HTTP 请求头不支持的字符";
+  throw new LlmError(`${pkg}：凭据 ${ref} ${problem}，请重新设置。`, "INVALID_CREDENTIAL");
+}
 
 export { Config };
 
